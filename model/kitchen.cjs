@@ -5,28 +5,13 @@
 module.exports = function kitchen(scene, kit, place, sources) {
   const {item, box, part, tri} = kit;
   const m = scene.mats, room = 'Кухня и трапезария';
-  const edge = m.charcoalEdge, wood = m.kitchenVeneer;
-  const matte = m.kitchenTaupe, stone = m.kitchenStone;
+  const edge = m.charcoalEdge, greige = m.kitchenGreige;
+  const matte = m.kitchenUpper, stone = m.kitchenStone, splashFinish=m.kitchenSplash;
   const stain = object => {
-    object.mat = object.mat.map(id => ({[m.kwood]:wood,[m.taupe]:wood,[m.groove]:edge,
-      [m.marble]:stone,[m.lightwood]:wood,[m.oak]:wood})[id] ?? id);
+    object.mat = object.mat.map(id => ({[m.kwood]:greige,[m.taupe]:greige,[m.groove]:edge,
+      [m.marble]:stone,[m.lightwood]:greige,[m.oak]:greige})[id] ?? id);
     return object;
   };
-
-  function vitrineFront(object, [x,y,z], [width,height], group, eastFacing=false) {
-    const frame=2.2;
-    const rail=(u,v,w,h)=>box(object,eastFacing?[x,y+u,z+v]:[x+u,y,z+v],
-      eastFacing?[2,w,h]:[w,2,h],edge,group);
-    for(const sign of [-1,1]) {
-      rail(sign*(width-frame)/2,0,frame,height);
-      rail(0,sign*(height-frame)/2,width-2*frame,frame);
-    }
-    const hw=width/2-frame, hh=height/2-frame;
-    const point=(u,v)=>eastFacing?[x,y+u,z+v]:[x+u,y,z+v];
-    const [a,b,c,d]=[point(-hw,-hh),point(hw,-hh),point(hw,hh),point(-hw,hh)];
-    tri(object,a,b,c,m.smokedGlass,group);
-    tri(object,a,c,d,m.smokedGlass,group);
-  }
 
   // Preserve Vidol's opening drawers and appliance hardware on the west wall.
   const baseAnchor = [627.5, 207.5], west = [124.5, 603.5], scale = [-1, 226/267, 1];
@@ -73,13 +58,13 @@ module.exports = function kitchen(scene, kit, place, sources) {
   westBase.grid={nx:6,ny:6,lo:Array(36).fill(0),hi:Array(36).fill(92)};
   box(westBase,[0,0,90],[65,westLength,4],stone);
   const westUpper = westModule('Upper cabinets', 'Горни шкафове · лява линия');
-  // Keep the same W1/F1 pivots, but replace the solid F1 fronts with glass.
+  // Keep the W1/F1 hinges and use two rows of flush matte fronts.
   const upperMesh = {pos:[],mat:[],pt:[],par:[]};
   for(let i=0;i<westUpper.mat.length;i++) {
     if(westUpper.pt[i]>=6)continue;
     let finish=westUpper.mat[i];
-    if(finish===m.white)finish=wood;
-    if(finish===wood&&westUpper.pt[i]>=0)finish=matte;
+    if(finish===m.white)finish=greige;
+    if(finish===greige&&westUpper.pt[i]>=0)finish=matte;
     upperMesh.pos.push(...westUpper.pos.slice(i*9,i*9+9));
     upperMesh.mat.push(finish);
     upperMesh.pt.push(westUpper.pt[i]);
@@ -87,33 +72,33 @@ module.exports = function kitchen(scene, kit, place, sources) {
   }
   Object.assign(westUpper,upperMesh);
   for(let i=6;i<westUpper.parts.length;i++) {
-    const front=westUpper.parts[i];
-    vitrineFront(westUpper,front.c,[front.w-.4,front.h-.4],i,true);
-    box(westUpper,[-13,front.c[1],front.c[2]],[2,front.w-.4,front.h],wood);
-    box(westUpper,[10,front.c[1],97],[1,front.w-5,1.1],m.led);
+    const flap=westUpper.parts[i];
+    box(westUpper,flap.c,[1.8,flap.w-.55,flap.h-.45],greige,i);
   }
   const splash = westModule('Splashback', 'Каменен гръб · лява линия');
-  splash.mat.fill(stone);
+  splash.mat.fill(splashFinish);
+  box(westUpper,[13.8,0,67.1],[1.25,222,.6],m.workLed);
+  box(westUpper,[5.7,0,-.44],[1,218,.55],m.workLed);
   westModule('Hob', 'Индукционен плот · лява линия');
   const extractor = westModule('Extractor housing', 'Шкаф за аспиратор');
-  extractor.mat = extractor.mat.map(id => id===wood ? matte : id);
+  extractor.mat = extractor.mat.map(id => id===greige ? matte : id);
   westModule('Extractor hood', 'Аспиратор');
   const oven = stain(place('Oven tower', 'Колона с фурна', room, [122.65, 461, 0], -90));
-  oven.mat = oven.mat.map(id => id===m.white ? wood : id);
+  oven.mat = oven.mat.map(id => id===m.white ? greige : id);
   const fridge = place('Fridge', 'Хладилник с две врати', room,
     [122.5, 407.5, 0], -90, [45/90, 61/74, 1]);
-  fridge.mat = fridge.mat.map((id,i) => id===m.steel ? wood
+  fridge.mat = fridge.mat.map((id,i) => id===m.steel ? greige
     : fridge.pt[i]>=0&&id===m.metal ? edge : id);
   // Stop the doors at 90° to keep their sweep between the hall wall and the oven.
   for(const door of fridge.parts) {
     door.angle = Math.sign(door.angle)*90;
     door.pivot[1] = 30.6;
   }
-  box(fridge,[0,0,181.8],[45,61,3.5],wood);
-  box(fridge,[0,-29,216.5],[45,3,65.5],wood);
-  box(fridge,[0,29,216.5],[45,3,65.5],wood);
-  for(const x of [-21.5,21.5])box(fridge,[x,0,216.5],[2,57,65.5],wood);
-  box(fridge,[0,0,248.25],[45,61,2.5],wood);
+  box(fridge,[0,0,181.8],[45,61,3.5],greige);
+  box(fridge,[0,-29,216.5],[45,3,65.5],greige);
+  box(fridge,[0,29,216.5],[45,3,65.5],greige);
+  for(const x of [-21.5,21.5])box(fridge,[x,0,216.5],[2,57,65.5],greige);
+  box(fridge,[0,0,248.25],[45,61,2.5],greige);
   fridge.size[2]=249.5;
   // Include the new enclosure in the original appliance's collision footprint.
   const grid=fridge.grid;
@@ -143,7 +128,7 @@ module.exports = function kitchen(scene, kit, place, sources) {
     source.pt.forEach((owner,i)=>{
       if(owner!==sourcePart)return;
       const vertex=k=>point(source.pos.slice(i*9+k,i*9+k+3));
-      const material=({[m.kwood]:wood,[m.groove]:edge,[m.white]:m.walnutBack,
+      const material=({[m.kwood]:greige,[m.groove]:edge,[m.white]:m.greige,
         [m.cushion]:edge})[source.mat[i]] ?? source.mat[i];
       tri(target,vertex(0),vertex(3),vertex(6),material,group,source.par[i]);
     });
@@ -188,7 +173,7 @@ module.exports = function kitchen(scene, kit, place, sources) {
   for(const x of [-65.75,2.25,65.75])box(rear,[x,0,49],[2,63,78],edge);
   rearMechanism(rear,8,-31.25,29.5,66,39,'Чекмедже за чинии');
   rearMechanism(rear,9,-31.25,68.5,66,39,'Чекмедже за тигани');
-  box(rear,[35.75,-31.4,49],[65,2,77],wood);
+  box(rear,[35.75,-31.4,49],[65,2,77],greige);
   box(rear,[0,0,90],[135.5,66,4],stone);
 
   // Vidol's original corner unit has two linked doors (CD1/CD2) around a
@@ -216,11 +201,11 @@ module.exports = function kitchen(scene, kit, place, sources) {
     tri(cornerTop,[...u,0],[...v,4],[...u,4],stone);
   }
   const cornerBack=item('Каменен гръб · ляв ъгъл',room,[124.5,716,92],[65,3,59]);
-  box(cornerBack,[0,0,29],[65,3,58],stone);
+  box(cornerBack,[0,0,29],[65,3,58],splashFinish);
 
   // The rear worktop runs from the square west corner to the new peninsula.
   const back=item('Каменен кухненски гръб · задна линия',room,[232.25,716,92],[150.5,3,59]);
-  box(back,[0,0,29],[150.5,3,58],stone);
+  box(back,[0,0,29],[150.5,3,58],splashFinish);
   box(back,[0,-2,58],[150.5,2,1.5],edge);
 
   const upper=item('Горни шкафове · задна линия',room,[232.25,704,0],[150.5,28,250]);
@@ -230,41 +215,43 @@ module.exports = function kitchen(scene, kit, place, sources) {
   for(const x of [-74.25,-15.25,30,74.25])box(upper,[x,0,200],[2,27,96],edge);
   // The two upper tiers retain their lift-up motion and share aligned fronts.
   for(const [x,w,id] of [[7.375,45.25,'W1'],[52.625,45.25,'W1'],[-45.25,59,'НГ1']]) {
-    box(upper,[x,9,228],[w-1,2,35],wood);
-    box(upper,[x,1,214],[w-1,26,2],wood);
-    box(upper,[x,-4,245],[w-6,1.1,1.1],m.led);
+    box(upper,[x,9,228],[w-1,2,35],greige);
+    box(upper,[x,1,214],[w-1,26,2],greige);
     const lower=part(upper,{type:'hinge',pivot:[x,-14,213],axis:[1,0,0],angle:-95,
       kind:'Повдигаща врата',w,h:61,c:[x,-14,182],n:[0,-1,0],id});
     box(upper,[x,-14,182],[w-1,2,60],matte,lower);
-    const band=part(upper,{type:'hinge',pivot:[x,-14,247],axis:[1,0,0],angle:-95,
-      kind:'Повдигаща витрина',w,h:32,c:[x,-14,230],n:[0,-1,0],id:'ВГ1'});
-    vitrineFront(upper,[x,-14,230],[w-1,32],band);
+    const band=part(upper,{type:'hinge',pivot:[x,-16,247],axis:[1,0,0],angle:-95,
+      kind:'Повдигаща врата',w,h:32,c:[x,-16,230],n:[0,-1,0],id:'ВГ1'});
+    box(upper,[x,-16,230],[w-1,2,32],greige,band);
   }
-  box(upper,[0,-10,149.8],[148,1.1,.7],m.led);
+  box(upper,[0,-15.2,213.2],[148,1.05,.65],m.workLed);
+  box(upper,[0,-10,149.8],[148,1.1,.7],m.workLed);
 
-  // A shallow walnut corner niche bridges the two upper runs. Its usable
-  // shelves stay below the west F1 flap's sweep; the dark backing closes the
-  // gap above without blocking that flap when it lifts.
+  // A shallow corner niche joins both rows and clears the west F1 flaps.
   const upperCorner=item('Отворен ъглов шкаф · горна линия',room,[142,704,0],[30,30,250]);
   box(upperCorner,[0,14,200],[30,1.5,100],edge);
-  box(upperCorner,[0,11.7,182],[26,1.2,62],m.walnutBack);
+  box(upperCorner,[0,11.7,182],[26,1.2,62],greige);
   for(const x of [-14,14])box(upperCorner,[x,0,182],[2,28,64],edge);
-  for(const z of [151,173,193,214])box(upperCorner,[0,0,z],[30,28,2],wood);
+  for(const z of [151,173,193,214])box(upperCorner,[0,0,z],[30,28,2],greige);
 
-  const display=item('Висока осветена витрина',room,[332,703,0],[46,34,249.5]);
-  box(display,[0,15,125],[46,3,245],wood);
-  for(const x of [-22,22])box(display,[x,0,125],[2,34,245],edge);
-  for(const z of [5,247])box(display,[0,0,z],[46,34,5],edge);
-  for(const z of [58,104,150,196])box(display,[0,1,z],[42,30,1.4],wood);
-  box(display,[-19,-12,125],[1,1,225],m.led);
-  const displayDoor=part(display,{type:'hinge',pivot:[-22,-17,0],axis:[0,0,1],angle:-95,
-    kind:'Остъклена врата',w:44,h:237,c:[0,-17,125],n:[0,-1,0],id:'ВВ1'});
-  vitrineFront(display,[0,-17,125],[44,237],displayDoor);
+  const tall=item('Висок шкаф · кухня',room,[332,703,0],[46,34,249.5]);
+  box(tall,[0,15,125],[46,3,245],greige);
+  for(const x of [-22,22]){
+    box(tall,[x,.65,125],[2,32.7,245],greige);
+    box(tall,[x,-16.35,125],[2,1.3,245],edge);
+  }
+  for(const z of [5,247])box(tall,[0,0,z],[46,34,5],greige);
+  for(const z of [58,86,124,163,201])box(tall,[0,1,z],[42,30,1.4],m.greige);
+  for(const [z,h] of [[167,152],[45.5,79]]) {
+    const door=part(tall,{type:'hinge',pivot:[-21.8,-16,0],axis:[0,0,1],angle:-95,
+      kind:'Врата на висок шкаф',w:42,h,c:[0,-16,z],n:[0,-1,0],id:'ВВ1'});
+    box(tall,[0,-16,z],[42,1.8,h],greige,door);
+  }
 
   const pen = item('Полуостров · шкафове към кухнята',room,[275,601.5,0],[65,103,92]);
   box(pen,[0,5,5],[65,93,10],edge);
-  box(pen,[30.8,5,49],[2.5,93,78],wood);
-  box(pen,[0,-40.5,49],[63,2,78],wood);
+  box(pen,[30.8,5,49],[2.5,93,78],greige);
+  box(pen,[0,-40.5,49],[63,2,78],greige);
   for(const y of [-17.5,50.5])box(pen,[0,y,49],[63,2,78],edge);
   // A narrow P1 pull-out makes the shortened preparation counter useful.
   // A matching hinged door and CA1 trays still serve its blind corner.

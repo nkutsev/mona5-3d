@@ -66,11 +66,11 @@ module.exports = function adaptEngine(source) {
   swap("const same=i<OB.length&&","const same=i<OB.length&&JSON.stringify(s.po||{})===JSON.stringify(b.po||{})&&!!s.open===!!b.open&&");
   swap("removed:s.hidden,added_copy:i>=OB.length","removed:s.hidden,added_copy:i>=OB.length,open_parts:ob.parts.map((p,g)=>s.po?.[g]?g:null).filter(g=>g!==null)");
   swap("if(ob.fixed)return;const b=baseState(ob,s.ob)","if(ob.fixed&&!ob.parts.length)return;const b=baseState(ob,s.ob)");
-  swap("uniform vec3 uCol[48];","uniform sampler2D uCream;uniform sampler2D uWalnut;uniform vec3 uCol[69];");
-  swap("for(int k=0;k<48;k++)","for(int k=0;k<69;k++)");
-  swap("new Float32Array(48*3)","new Float32Array(69*3)");
+  swap("uniform vec3 uCol[48];","uniform sampler2D uCream;uniform sampler2D uWalnut;uniform vec3 uCol[75];");
+  swap("for(int k=0;k<48;k++)","for(int k=0;k<75;k++)");
+  swap("new Float32Array(48*3)","new Float32Array(75*3)");
   swap("uHideCeil>.5&&m==2","uHideCeil>.5&&(m==2||m==56||m==57)");
-  swap("if(m==30){gl_FragColor","if(m==30||m==57){gl_FragColor");
+  swap("if(m==30){gl_FragColor","if(m==73){gl_FragColor=vec4(1.,.98,.95,1.);return;}if(m==30||m==57){gl_FragColor");
   swap("if((m==44)!=(uPass>.5))discard;", "if(m==68){if(uPass<.5)discard;float fold=.5+.5*cos(vO.y*1.45);gl_FragColor=vec4(vec3(.96,.94,.90)*(.91+.09*fold),.43+.12*fold);return;}bool glass=(m==44||m==55||m==64);if(glass!=(uPass>.5))discard;");
   swap("if(m==44){vec3 nn=", "if(glass){vec3 nn=");
   swap("vec4(mix(vec3(.09,.075,.06),vec3(.35,.32,.29),fr*.3),.55+.25*fr)",
@@ -115,6 +115,11 @@ vec3 colOf(int i){`);
     float line=sin(vW.x*.14+grain*.45);
     c=vec3(.55,.35,.21)*(.96+.022*line+.018*grain);
     if(m==51)c*=.86;
+  }else if(m==74){
+    vec2 grainAxis=an.z>.7?vec2(B,A):vec2(A,B);
+    float warp=nz(grainAxis.x*2.8,grainAxis.y*.36,5.8);
+    float grain=sin(grainAxis.x*1.24+warp*3.)+.35*sin(grainAxis.x*5.7+warp*4.);
+    c*=.97+.052*grain+.03*nz(grainAxis.x*2.8,grainAxis.y*.18,10.1);
   }else if(m==52||m==58||m==61||m==65){
     float warp=nz(A*1.9,B*.26,7.4);
     float grain=sin(A*1.25+warp*2.)+.33*sin(A*5.8+warp*3.)+.23*sin(A*13.2+warp*3.6);
@@ -130,10 +135,12 @@ vec3 colOf(int i){`);
       float reading=exp(-length(vec2((vO.x+108.)*.046,(vO.z-49.)*.036)));
       c+=vec3(.36,.21,.055)*(.92*ceiling+.50*reading);
     }
-  }else if(m==54){
+  }else if(m==54||m==71){
     vec2 p=vec2(A,B);
-    c*=.93+.09*stoneNoise(p*.28)+.055*stoneNoise(p*1.8);
-    if(an.z<.7)c+=vec3(.055,.032,.007)*smoothstep(0.,58.,B);
+    c*=.95+.065*stoneNoise(p*.28)+.040*stoneNoise(p*1.8);
+    if(m==71&&an.z<.7)c+=vec3(.22,.215,.20)*exp(-abs(vW.z-150.)/23.);
+  }else if(m==70){
+    c+=vec3(.105,.10,.087)*exp(-abs(vW.z-214.)/18.);
   }else if(m==59){
     vec2 p=vec2(A,B);
     vec2 tile=fract(p/vec2(60.,60.));

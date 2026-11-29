@@ -36,6 +36,28 @@ function geometry(scene) {
   function part(object, definition) {
     return object.parts.push(definition)-1;
   }
+  function rounded(width,depth,radius) {
+    return [[1,1],[-1,1],[-1,-1],[1,-1]].flatMap(([x,y],corner)=>
+      Array.from({length:9},(_,i)=>{
+        const a=(corner+i/8)*Math.PI/2;
+        return [x*(width/2-radius)+radius*Math.cos(a),y*(depth/2-radius)+radius*Math.sin(a)];
+      }));
+  }
+  function loft(object,rings,material) {
+    const count=rings[0].length, first=rings[0], last=rings[rings.length-1];
+    for(let j=0;j<count;j++) {
+      const next=(j+1)%count;
+      for(let i=1;i<rings.length;i++) {
+        const a=rings[i-1], b=rings[i];
+        tri(object,a[j],a[next],b[next],material);
+        tri(object,a[j],b[next],b[j],material);
+      }
+    }
+    for(let j=1;j<count-1;j++) {
+      tri(object,first[0],first[j+1],first[j],material);
+      tri(object,last[0],last[j],last[j+1],material);
+    }
+  }
   // The editor tests occupied vertical intervals inside each footprint cell.
   function complete() {
     for (const o of scene.objects) {
@@ -51,6 +73,6 @@ function geometry(scene) {
       o.grid={nx,ny,lo,hi};
     }
   }
-  return {item,box,tri,cylinder,part,complete};
+  return {item,box,tri,cylinder,part,rounded,loft,complete};
 }
 module.exports = geometry;
