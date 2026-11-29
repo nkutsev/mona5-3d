@@ -88,33 +88,40 @@ module.exports = function living(scene,{item,box,cylinder,tri,part},place) {
     cylinder(tray,[x,y,2+h],.36,.36,1.35,m.led,-1,8);
   }
 
-  const console=item('Окачен ТВ шкаф',room,[668,390,20],[272,35,35]);
-  for(const z of [1.15,33.85])box(console,[0,0,z],[272,34,2.3],oak);
-  box(console,[0,-16.4,17.5],[270,1.4,32.7],oak);
-  for(const x of [-134.9,-68,0,68,134.9])box(console,[x,-.3,17.5],[1.95,32.4,31.5],oak);
+  const console=item('Окачен ТВ шкаф',room,[668,390,9],[272,35,40]);
+  box(console,[0,0,1.15],[272,34,2.3],m.kitchenGreige);
+  box(console,[0,0,38.85],[272,34,2.3],m.linen);
+  box(console,[0,-16.4,20],[270,1.4,37.7],m.kitchenGreige);
+  for(const x of [-134.9,-68,0,68,134.9])box(console,[x,-.3,19.1],[1.95,32.4,32.3],m.kitchenGreige);
+  box(console,[0,16,36.5],[268,2.3,2.3],dark);
   for(const x of [-102,-34,34,102]) {
     const g=part(console,{type:'slide',vec:[0,32,0],kind:'Чекмедже на ТВ шкафа',
-      id:'TV1',w:65.7,h:30.8,c:[x,16.7,17.5],n:[0,1,0]});
-    box(console,[x,16.45,17.5],[65.7,2.1,30.8],oak,g);
-    box(console,[x,17.4,32.5],[64.8,.7,.65],m.kitchenTaupe,g);
-    box(console,[x,.2,4.5],[62,29.5,1.5],m.lightwood,g);
-    box(console,[x,-13.8,14.2],[62,1.5,19],m.lightwood,g);
-    for(const dx of [-30,30])box(console,[x+dx,.2,14.2],[1.4,28,19],m.lightwood,g);
+      id:'TV1',w:67.1,h:32.5,c:[x,16.7,18.85],n:[0,1,0]});
+    box(console,[x,16.35,18.85],[67.1,2.2,32.5],m.kitchenUpper,g);
+    box(console,[x,.2,4.5],[62,29.5,1.5],m.greige,g);
+    box(console,[x,-13.8,14.2],[62,1.5,19],m.greige,g);
+    for(const dx of [-30,30])box(console,[x+dx,.2,14.2],[1.4,28,19],m.greige,g);
   }
-  box(console,[0,9,-.24],[266,1.3,.46],m.led);
 
-  const panel=item('Ламели зад телевизора',room,[647,374.6,55],[156,5.2,200]);
-  box(panel,[0,-1.05,99.5],[156,2.6,199],m.kitchenTaupe);
-  for(let x=-75.5;x<77;x+=3.1)box(panel,[x,.75,99.5],[2.3,2.5,199],oak);
-  for(const x of [-77.2,77.2])box(panel,[x,-.9,99.5],[.72,1.8,198],m.led);
-  box(panel,[0,-.48,199.45],[154,1.15,.65],m.led);
-  const cove=item('Топло скрито осветление · дневна',room,[671,374.5,254],[298,4.6,5.5]);
-  cove.isFixed=true;
-  box(cove,[0,0,4.15],[298,4.6,2.7],m.wall);
-  box(cove,[0,1.72,2],[294,1,.65],m.led);
-  place('TV','Телевизор',room,[647,378.7,96],180,[.82,1,.82]);
+  const panel=item('Гладка стена зад телевизора',room,[679.1,372.45,0],[341.8,3.4,260]);
+  panel.isFixed=true;
+  box(panel,[0,0,130],[341.8,.9,260],m.mediaWall);
+  box(panel,[0,1.3,257.8],[341.8,2.9,4.4],m.white);
+  box(panel,[0,1,2.6],[341.8,2,5.2],m.kitchenGreige);
+  place('TV','Телевизор',room,[668,376.6,95],180,[.92,1,.92]);
 
-  const vase=item('Керамична ваза с клони · дневна',room,[778,391,55],[27,22,52]);
+  const soundbar=item('Саундбар под телевизора',room,[668,378.1,90.8],[79,7,5]);
+  box(soundbar,[0,0,2.5],[79,6.6,5],m.black);
+  box(soundbar,[0,3.37,2.5],[77,.24,3.8],dark);
+
+  const ac=item('Климатик над ТВ къта',room,[796,382,218],[80,18,26]);
+  upholstery(ac,[0,0,13],[80,18,26],m.white);
+  box(ac,[0,8.1,4.9],[74,1.1,3.8],m.greige);
+  box(ac,[0,8.76,5.25],[70,.35,1.75],m.charcoal);
+  box(ac,[0,8.85,4.2],[68,.28,.85],m.white);
+  box(ac,[29,8.94,13.5],[1.7,.12,.65],m.led);
+
+  const vase=item('Керамична ваза с клони · дневна',room,[778,391,49],[27,22,52]);
   turned(vase,[[0,5.8],[1.5,7.2],[13,8.7],[24,6.4],[26,4.1]],m.kitchenTaupe,32);
   for(let i=0;i<9;i++) {
     const a=i*2.4,x=Math.cos(a),y=Math.sin(a),z=41+i%4*3;
