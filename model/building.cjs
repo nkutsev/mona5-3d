@@ -135,6 +135,14 @@ module.exports = function buildApartment(D, kit) {
   wall(815,126,815,306,16,255,H,m.wall,false);
   glassY(815,126,216,1,255);
   jambsY(815,216,306,255);
+  // Skirting stops at each door reveal, with a narrow rounded top edge.
+  for(const [x,y,w,d] of [
+    [685,719.4,410,1.2],[949.4,546,1.2,294],[703,359.4,201,1.2],
+    [806.4,63,1.2,126],[806.4,333,1.2,54],[432,359.4,162,1.2],
+    [130,195.6,90,1.2],[279,195.6,116,1.2],[337.4,333,1.2,54],
+    [90.6,548,1.2,335],[400,719.4,158,1.2],[163,382.6,142,1.2],
+    [421,372.6,164,1.2]
+  ])kit.bevel(shell,[x,y,3.55],[w,d,7.1],m.linen,-1,.16);
   // Leaves are drawn closed in local space and initially swing clear. Their
   // hinges supply the live walk barriers instead of baking doors into walls.
   hingedDoor('Врата към склада','Склад',[48,190],72,207,0,-90);
@@ -230,6 +238,31 @@ module.exports = function buildApartment(D, kit) {
     nicheWall({start:showerStart,end:336,face:showerFront,back:2.5,left:269,right:313,
       bottom:115,top:165,finish:relief,recess:stone,shelf:139});
     bounds(shell,335.6,showerFront,0,336,164,H,relief);
+    // Clip the raised triangles of each 30 cm tile against the niche. The
+    // relief has a shared apex and returns flush to the edges of each tile.
+    function tileField(u0,u1,z0,z1,place){
+      for(let x=Math.floor(u0/30)*30;x<u1;x+=30)for(let y=Math.floor(z0/30)*30;y<z1;y+=30){
+        const rim=[[x,y,0],[x+30,y,0],[x+30,y+30,0],[x,y+30,0]];
+        for(let i=0;i<4;i++){
+          let poly=[rim[i],rim[(i+1)%4],[x+15,y+15,.69]];
+          for(const [axis,limit,sign] of [[0,u0,1],[0,u1,-1],[1,z0,1],[1,z1,-1]]){
+            const clipped=[];
+            for(let j=0;j<poly.length;j++){
+              const a=poly[j],b=poly[(j+1)%poly.length];
+              const da=(a[axis]-limit)*sign,db=(b[axis]-limit)*sign;
+              if(da>=0)clipped.push(a);
+              if(da*db<0)clipped.push(a.map((p,k)=>p+(b[k]-p)*da/(da-db)));
+            }
+            poly=clipped;
+          }
+          const vertices=poly.map(([u,z,h])=>place(u,z,h+.035));
+          for(let j=2;j<vertices.length;j++)tri(shell,vertices[0],vertices[j-1],vertices[j],relief);
+        }
+      }
+    }
+    for(const range of [[261,336,0,115],[261,269,115,165],[313,336,115,165],[261,336,165,260]])
+      tileField(...range,(u,z,h)=>[u,showerFront+h,z]);
+    tileField(15,164,0,260,(u,z,h)=>[335.6-h,u,z]);
     bounds(shell,showerStart+1,showerFront+.1,254,334.8,showerFront+1.7,255.2,m.led);
     bounds(shell,334,showerFront+1.7,254,335.4,163.3,255.2,m.led);
     const bath='Баня';
@@ -281,6 +314,10 @@ module.exports = function buildApartment(D, kit) {
     bounds(vanity,-1.4,-17.2,67,1.4,-12,68.3,black);
 
     const mirror=item('Издължено огледало с LED кант',bath,[152.5,25.1,108],[49,3.8,112]);
+    mirror.reflector={y:1.45,side:1};
+    mirror.lights=[[[0,3,7],[0,3,105],113,1.4]];
+    shell.lights=[[[261,53,253],[333,53,253],263,-1.8],[[191,21,152],[249,21,152],58,-2.35],
+      [[270,13,164],[312,13,164],59,-2.15],[[270,13,138],[312,13,138],46,-1.85]];
     function capsule(radius,straight,y) {
       return [1,-1].flatMap((side,k)=>Array.from({length:33},(_,i)=>{
         const angle=(k+i/32)*Math.PI;

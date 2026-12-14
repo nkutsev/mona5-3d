@@ -32,6 +32,14 @@ function doorSegments() {
     const a=partXf(i,leaf.part,[...leaf.pivot,0],false);
     const b=partXf(i,leaf.part,[...leaf.end,0],false);
     result.push([a.slice(0,2),b.slice(0,2)]);
+    // Include the sides of each extended bin, even with the main door shut.
+    OB[s.ob].parts.forEach((p,g)=>{
+      if(!p.walkBarrier||partVal(i,g)<=0)return;
+      const ends=[-1,1].map(side=>[p.c[0]+side*p.w/2,p.c[1],0]);
+      const front=ends.map(v=>partXf(i,g,v,false).slice(0,2));
+      result.push(front);
+      ends.forEach((v,k)=>result.push([partXf(i,-1,v,false).slice(0,2),front[k]]));
+    });
   });
   return result;
 }

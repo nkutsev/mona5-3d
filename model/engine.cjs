@@ -13,6 +13,14 @@ module.exports = function adaptEngine(source) {
   swap("fixed:o.name==='structure'", "fold:o.fold, walkLeaf:o.walkLeaf, initialOpen:o.initialOpen, fixed:o.name==='structure'||!!o.isFixed");
   swap("hidden:!!(ob.variant&&!ob.variant.default),label:ob.name","hidden:!!(ob.variant&&!ob.variant.default),po:ob.initialOpen?Object.fromEntries(ob.parts.map((_,n)=>[n,1])):{},label:ob.name");
   swap("open:false})","open:!!x.open,po:x.po&&typeof x.po==='object'?x.po:{}})");
+  // Keep the placement, copies and main door state of renamed units.
+  swap("const byName={};OB.forEach",`for(const o of D.objects)if(o.previousName){
+    for(const x of s.inst)if(x?.name===o.previousName){
+      x.name=o.name;
+      if(x.label===o.previousName)x.label=o.name;
+    }
+  }
+  const byName={};OB.forEach`);
   swap("out.sort((a,b)=>a.ob-b.ob||(a.label>b.label?1:-1));INST=out", "const originals=OB.map((o,j)=>out.find(s=>s.ob===j&&s.label===o.name)||baseState(o,j));INST=originals.concat(out.filter(s=>s.label!==OB[s.ob].name))");
   swap("function save(){try","function save(){syncFoldControl();try");
   // Earlier kitchen drafts allowed the dining set to be hidden or moved. Reset
@@ -49,10 +57,10 @@ module.exports = function adaptEngine(source) {
   swap("const any=INST.some(s=>s.po&&Object.values(s.po).some(v=>v));INST.forEach((s,i)=>{if(OB[s.ob].parts.length)setAllParts(i,!any)})",
     "const cabinets=INST.map((s,i)=>({s,i,o:OB[s.ob]})).filter(({s,o})=>!s.hidden&&!o.fixed&&!o.walkLeaf&&o.parts.length);const any=cabinets.some(({s})=>s.po&&Object.values(s.po).some(Boolean));pushUndo();cabinets.forEach(({i})=>setAllParts(i,!any))");
   swap("ob.fixed?1:(G.part+1)/255","ob.fixed&&!ob.parts.length?1:(G.part+1)/255");
-  swap("select(drag.hit);","select(drag.hit>=0&&OB[INST[drag.hit].ob].fixed?-1:drag.hit);");
+  swap("select(drag.hit);","select(mode==='view'||(drag.hit>=0&&OB[INST[drag.hit].ob].fixed)?-1:drag.hit);");
   swap("$('mCut').style.display=m==='orbit'?'':'none';","");
   swap("$('mCut').onclick=()=>{cut=cut?0:120;$('mCut').classList.toggle('on',!!cut);dirty=true};","");
-  swap("placeWalker();setMode('walk')","startWalk();setMode('walk')");
+  swap("placeWalker();setMode('walk')","cam.ez=160;if(mode!=='view'||outlook.orbit||!walkable(cam.ex,cam.ey,usedWalls()))startWalk();setMode('walk')");
   swap("cam.ex+=Math.cos(cam.wy)*k;cam.ey+=Math.sin(cam.wy)*k","walkBy(Math.cos(cam.wy)*k,Math.sin(cam.wy)*k)");
   swap("const sp=170*dt;cam.ex+=(Math.cos(cam.wy)*f+Math.sin(cam.wy)*s)*sp;cam.ey+=(Math.sin(cam.wy)*f-Math.cos(cam.wy)*s)*sp;dirty=true", "const sp=170*dt/Math.hypot(f,s);walkBy((Math.cos(cam.wy)*f+Math.sin(cam.wy)*s)*sp,(Math.sin(cam.wy)*f-Math.cos(cam.wy)*s)*sp)");
   swap("keys[e.key.toLowerCase()]=1;", "if(!e.ctrlKey&&!e.metaKey&&!e.altKey)keys[movementKey(e)]=1;");
@@ -66,112 +74,35 @@ module.exports = function adaptEngine(source) {
   swap("const same=i<OB.length&&","const same=i<OB.length&&JSON.stringify(s.po||{})===JSON.stringify(b.po||{})&&!!s.open===!!b.open&&");
   swap("removed:s.hidden,added_copy:i>=OB.length","removed:s.hidden,added_copy:i>=OB.length,open_parts:ob.parts.map((p,g)=>s.po?.[g]?g:null).filter(g=>g!==null)");
   swap("if(ob.fixed)return;const b=baseState(ob,s.ob)","if(ob.fixed&&!ob.parts.length)return;const b=baseState(ob,s.ob)");
-  swap("uniform vec3 uCol[48];","uniform sampler2D uCream;uniform sampler2D uWalnut;uniform vec3 uCol[75];");
-  swap("for(int k=0;k<48;k++)","for(int k=0;k<75;k++)");
-  swap("new Float32Array(48*3)","new Float32Array(75*3)");
+  const read=name=>fs.readFileSync(path.join(__dirname,name),'utf8');
+  const sunShader=read('sunlight.glsl');
+  const fsSource=read('interior.glsl').replace('precision highp float;','precision highp float;\n'+sunShader);
+  const oldFS=source.slice(source.indexOf('const FS='),source.indexOf('const PVS='));
+  swap(oldFS,'const FS='+JSON.stringify(fsSource)+';\n');
   swap("uHideCeil>.5&&m==2","uHideCeil>.5&&(m==2||m==56||m==57)");
-  swap("if(m==30){gl_FragColor","if(m==73){gl_FragColor=vec4(1.,.98,.95,1.);return;}if(m==30||m==57){gl_FragColor");
-  swap("if((m==44)!=(uPass>.5))discard;", "if(m==68){if(uPass<.5)discard;float fold=.5+.5*cos(vO.y*1.45);gl_FragColor=vec4(vec3(.96,.94,.90)*(.91+.09*fold),.43+.12*fold);return;}bool glass=(m==44||m==55||m==64);if(glass!=(uPass>.5))discard;");
-  swap("if(m==44){vec3 nn=", "if(glass){vec3 nn=");
-  swap("vec4(mix(vec3(.09,.075,.06),vec3(.35,.32,.29),fr*.3),.55+.25*fr)",
-    `m==64?vec4(mix(vec3(.16,.16,.17),vec3(.68,.67,.65),fr),.23+.18*fr):
-       m==55?vec4(mix(vec3(.28,.23,.19),vec3(.70,.64,.55),fr),.29+.19*fr):
-             vec4(mix(vec3(.44,.64,.65),vec3(.83,.94,.96),fr),.115+.19*fr)`);
-  // Long, staggered oak boards use global apartment coordinates, so their
-  // grain and joints remain continuous through every doorway.
-  swap("vec3 colOf(int i){",`vec3 planks(vec2 xy){
-  const float width=17., boardLength=162.;
-  float lane=floor(xy.x/width), across=fract(xy.x/width);
-  float position=(xy.y+mod(lane,4.)*40.5)/boardLength;
-  float board=floor(position), along=fract(position);
-  vec2 id=vec2(lane,board);
-  float wave=nz(xy.y*.25,lane*19.+board*4.,3.);
-  float grain=.97+.035*sin(across*36.+wave*2.)+.015*sin(across*104.+wave*5.);
-  float tone=.85+.27*hsh(id)+.035*nz(xy.y*.18,across*6.+lane*13.,7.);
-  vec2 knot=vec2(.24+.52*hsh(id+vec2(11.,5.)),.16+.67*hsh(id+vec2(7.,19.)));
-  float radius=length(vec2((across-knot.x)*3.5,(along-knot.y)*7.5));
-  float figuring=1.-.16*exp(-radius*radius*7.)+.03*sin(radius*32.)*exp(-radius*3.);
-  float edge=min(min(across,1.-across)*width,min(along,1.-along)*boardLength);
-  float joint=mix(.68,1.,smoothstep(.08,.42,edge));
-  return vec3(.79,.55,.31)*tone*grain*figuring*joint;
-}
-float stoneNoise(vec2 p){
-  vec2 cell=floor(p), t=fract(p);
-  t=t*t*(3.-2.*t);
-  float a=mix(hsh(cell),hsh(cell+vec2(1.,0.)),t.x);
-  float b=mix(hsh(cell+vec2(0.,1.)),hsh(cell+vec2(1.,1.)),t.x);
-  return mix(a,b,t.y);
-}
-vec3 colOf(int i){`);
-  swap("if(m==3)c=herring(vO.xy,vPar);",`if(m==46||m==47){
-    vec2 span=m==46?vec2(120.,60.):vec2(100.,32.);
-    vec2 tile=fract(vec2(A,B)/span);
-    vec2 edge=min(tile,1.-tile)*span;
-    vec3 texel=m==46?texture2D(uCream,vec2(tile.x,.254+tile.y*.486)).rgb:
-                        texture2D(uWalnut,vec2(tile.x,.415+tile.y*.36)).rgb;
-    c=mix(texel*.8,texel,smoothstep(.04,.23,min(edge.x,edge.y)));
-  }else if(m==50||m==51){
-    float grain=nz(vW.x*.21+vW.y*.04,vW.y*.08+vW.z*.04,5.);
-    float line=sin(vW.x*.14+grain*.45);
-    c=vec3(.55,.35,.21)*(.96+.022*line+.018*grain);
-    if(m==51)c*=.86;
-  }else if(m==74){
-    vec2 grainAxis=an.z>.7?vec2(B,A):vec2(A,B);
-    float warp=nz(grainAxis.x*2.8,grainAxis.y*.36,5.8);
-    float grain=sin(grainAxis.x*1.24+warp*3.)+.35*sin(grainAxis.x*5.7+warp*4.);
-    c*=.97+.052*grain+.03*nz(grainAxis.x*2.8,grainAxis.y*.18,10.1);
-  }else if(m==52||m==58||m==61||m==65){
-    float warp=nz(A*1.9,B*.26,7.4);
-    float grain=sin(A*1.25+warp*2.)+.33*sin(A*5.8+warp*3.)+.23*sin(A*13.2+warp*3.6);
-    c*=.98+.035*grain+.04*nz(A*2.,B*.43,3.);
-    if(m==65)c+=vec3(.16,.10,.037)*exp(-abs(vW.z-255.)/22.);
-    if(m==58){
-      float side=min(abs(vO.x-3.),abs(vO.x-44.));
-      float glow=.65*exp(-side/4.)+.35*exp(-abs(vO.z-256.)/12.);
-      c+=vec3(.33,.20,.064)*glow;
-    }
-    if(m==61){
-      float ceiling=exp(-abs(vO.z-256.)/25.);
-      float reading=exp(-length(vec2((vO.x+108.)*.046,(vO.z-49.)*.036)));
-      c+=vec3(.36,.21,.055)*(.92*ceiling+.50*reading);
-    }
-  }else if(m==54||m==71){
-    vec2 p=vec2(A,B);
-    c*=.95+.065*stoneNoise(p*.28)+.040*stoneNoise(p*1.8);
-    if(m==71&&an.z<.7)c+=vec3(.22,.215,.20)*exp(-abs(vW.z-150.)/23.);
-  }else if(m==70){
-    c+=vec3(.105,.10,.087)*exp(-abs(vW.z-214.)/18.);
-  }else if(m==59){
-    vec2 p=vec2(A,B);
-    vec2 tile=fract(p/vec2(60.,60.));
-    vec2 edge=min(tile,1.-tile)*60.;
-    float grout=smoothstep(.05,.25,min(edge.x,edge.y));
-    vec2 cell=floor(p*.65);
-    float seed=hsh(cell);
-    vec2 offset=vec2(hsh(cell+7.),hsh(cell+19.))*.55+.225;
-    float speck=step(.87,seed)*(1.-smoothstep(.06,.27,length(fract(p*.65)-offset)));
-    c*=.93+.08*stoneNoise(p*.9)+.055*stoneNoise(p*2.6)-.22*speck;
-    c=mix(c*.82,c,grout);
-  }else if(m==60){
-    vec2 p=vec2(A,B), cell=floor(p/30.), uv=fract(p/30.);
-    vec2 q=uv-.5, edge=min(uv,1.-uv)*30.;
-    float face=abs(q.x)>abs(q.y)?(q.x>0.?0.:2.):(q.y>0.?1.:3.);
-    float spin=mod(face+floor(hsh(cell)*4.),4.);
-    vec2 grainDir=vec2(cos(spin*.7854),sin(spin*.7854));
-    float rib=sin(dot(p,grainDir)*9.);
-    float ridged=step(.30,hsh(cell+vec2(face,face+11.)));
-    float variation=.87+.17*hsh(cell+face);
-    float join=min(min(edge.x,edge.y),abs(abs(q.x)-abs(q.y))*30.);
-    c*=(variation+.05*stoneNoise(p*.26)+(.08*ridged+.018)*rib)
-      *mix(.78,1.,smoothstep(.04,.22,join));
-    c+=vec3(.17,.105,.033)*exp(-abs(B-254.)/24.);
-  }else if(m==62){
-    c*=.955+.06*stoneNoise(vec2(A,B)*5.)+.02*stoneNoise(vec2(A,B)*19.);
-  }else if(m==66){
-    c*=.84+.19*stoneNoise(vec2(A,B)*6.)+.11*stoneNoise(vec2(A,B)*17.);
-  }else if(m==67){
-    c*=.92+.12*stoneNoise(vec2(A,B)*5.);
-  }else if(m==3)c=planks(vO.xy);`);
+  swap("attribute float aPar;", "attribute vec3 aBase;varying vec3 vBase,vAxis,vT;");
+  swap("attribute vec3 aO;","");
+  swap("varying float vPar;","");
+  swap("org=new Float32Array(nT*9),","");
+  swap(",pr=new Float32Array(nT*3)","");
+  swap("const A=o.anchor,r0=o.rot0*Math.PI/180,c0=Math.cos(r0),s0=Math.sin(r0);","const A=o.anchor;");
+  swap("org[b+k*3]=A[0]+c0*x-s0*y;org[b+k*3+1]=A[1]+s0*x+c0*y;org[b+k*3+2]=A[2]+z;","");
+  swap("pr[t*3+k]=o.par[t]","");
+  swap("vW=w;vO=aO;vN=normalize(n);vM=aM;vPar=aPar;",`vBase=aBase;vAxis=aN;
+ vec3 t=abs(aN.z)>.707||abs(aN.y)>=abs(aN.x)?vec3(1.,0.,0.):vec3(0.,1.,0.);
+ t=rod(rod(t,uAx,uAn),uAx2,uAn2)*uS;
+ vT=normalize(vec3(c*t.x-s*t.y,s*t.x+c*t.y,t.z));
+ vW=w;vO=aP;vN=normalize(n);vM=aM;`);
+  swap("const OB=D.objects.map",require('./normals.cjs').toString()+"\nconst OB=D.objects.map");
+  swap(" const mk=a=>",` if(i>0)soften(o,pos,nor);
+ const base=new Float32Array(nT*9);
+ for(let j=0;j<nT*3;j++)base.set(COL[mt[j]],j*3);
+ const mk=a=>`);
+  swap("groups.push({part:g,n:tris.length*3,b:{aP:mk(sub(pos,9)),aO:mk(sub(org,9)),aN:mk(sub(nor,9)),aM:mk(sub(mt,3)),aPar:mk(sub(pr,3))}})",
+    "const opaque=tris.some(t=>![44,55,64,68].includes(o.mat[t])),clear=tris.some(t=>[44,55,64,68].includes(o.mat[t]));groups.push({part:g,opaque,clear,n:tris.length*3,b:{aP:mk(sub(pos,9)),aBase:mk(sub(base,9)),aN:mk(sub(nor,9)),aM:mk(sub(mt,3))}})");
+  swap("return{name:o.name,room:o.room,anchor:A","return{reflector:o.reflector,lights:o.lights,name:o.name,room:o.room,anchor:A");
+  swap("const colArr=new Float32Array(48*3);COL.forEach((c,i)=>colArr.set(c,i*3));","");
+  swap("gl.uniform3fv(P.u.uCol,colArr);","");
   swap("const P=prog(VS,FS),PK=prog(PVS,PFS),PL=prog(LVS,LFS);",`const P=prog(VS,FS),PK=prog(PVS,PFS),PL=prog(LVS,LFS);
 const tileTextures=D.tileSources.map((uri,index)=>{
   const tex=gl.createTexture();
@@ -187,7 +118,43 @@ const tileTextures=D.tileSources.map((uri,index)=>{
   tileTextures.forEach((t,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t)});
   gl.uniform1i(P.u.uCream,0);gl.uniform1i(P.u.uWalnut,1);gl.activeTexture(gl.TEXTURE0);
   gl.uniformMatrix4fv`);
-  const navigation=fs.readFileSync(path.join(__dirname,'navigation.js'),'utf8');
-  swap("setMode('orbit');buildVariants();",navigation+"\nsetMode('orbit');buildVariants();");
+  swap("function eyeDir(){if(mode==='orbit')", "function eyeDir(){if(mode==='view'&&outlook.orbit)return outlook.outsideCamera();if(mode==='orbit')");
+  source=source.replaceAll("mode==='walk'?75*Math.PI/180:cam.fov","viewFov()");
+  swap("mode==='walk'?8:Math.max(10,cam.dist*0.04),mode==='walk'?4000:8000",
+    "mode==='orbit'?Math.max(10,cam.dist*0.04):mode==='view'&&outlook.orbit?35:6,mode==='orbit'?8000:55000");
+  swap("gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);",`gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ const poses=lighting.prepare();
+ if(mode!=='orbit'){
+   if(!renderExterior)renderExterior=createExterior();
+   renderExterior(poses);
+   if(mode==='view')outlook.updatePlan();
+ }else{
+   gl.uniform3fv(P.u.uSun,outlook.sun.vector);
+   gl.uniform1f(P.u.uTexel,0);
+ }`);
+  swap("gl.uniform1f(P.u.uH,D.H);","gl.uniform1f(P.u.uOutside,mode==='view'?2:mode==='walk'?1:0);lighting.reflection();gl.depthFunc(gl.LEQUAL);");
+  swap("gl.disable(gl.BLEND);gl.depthMask(true);","gl.disable(gl.BLEND);gl.depthMask(true);gl.depthFunc(gl.LESS);");
+  swap("ob.groups.forEach(G=>{bindObj(P,G,true);","ob.groups.forEach(G=>{if(pass?!G.clear:!G.opaque)return;bindObj(P,G,true);");
+  swap("function draw(){const dpr=Math.min(devicePixelRatio||1,2),W=cv.clientWidth,H=cv.clientHeight;",
+    `let preview=false;
+function draw(){const W=cv.clientWidth,H=cv.clientHeight;
+ const dpr=Math.min(devicePixelRatio||1,preview ? .70 : 2,(preview?960:2400)/Math.max(1,W,H));`);
+  swap("if(stepAnim(dt))dirty=true;if(dirty){dirty=false;draw()}",
+    `const animating=stepAnim(dt);
+ const moving=!!(animating||drag?.moved||(mode!=='view'&&(keys.w||keys.a||keys.s||keys.d||keys.arrowup||keys.arrowdown||keys.arrowleft||keys.arrowright)));
+ if(animating||moving!==preview)dirty=true;
+ preview=moving;
+ if(dirty){dirty=false;draw()}`);
+  swap("showIds?labelItems()", "showIds&&mode!=='view'?labelItems()");
+  swap("to move it';dirty=true}", "to move it';outlook.sync(m);dirty=true}");
+  swap("const hit=pick(px,py);","const hit=mode==='view'&&outlook.place!=='fridge'?-1:pick(px,py);");
+  swap("else if(mode==='orbit'){if(drag.btn","else if(mode==='view'&&outlook.orbit)outlook.turn(dx,dy);\n else if(mode==='orbit'){if(drag.btn");
+  swap("e.preventDefault();if(mode==='orbit'){cam.dist","e.preventDefault();if(mode==='view')return outlook.zoom(e.deltaY);if(mode==='orbit'){cam.dist");
+  const navigation=['const orientation=('+require('./orientation.cjs').toString()+')();',
+    require('./site.cjs').toString(),require('./daylight.cjs').toString(),
+    'const sunlightGLSL='+JSON.stringify(sunShader)+';',require('./surfaces.cjs').toString(),
+    'const occlusionGLSL='+JSON.stringify(read('occlusion.glsl'))+';',read('interior.js'),
+    read('exterior.js'),read('outlook.js'),read('navigation.js')].join('\n');
+  swap("setMode('orbit');buildVariants();",navigation+"\nsetMode('orbit');buildVariants();outlook.openLink();");
   return source;
 };

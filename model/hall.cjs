@@ -28,6 +28,8 @@ module.exports = function hall(scene, {item, box, cylinder, tri, part}) {
   }
 
   const mirror=item('Огледало до пода · антре',room,[27,360,0],[54,5,206]);
+  mirror.reflector={y:-1.48,side:-1};
+  mirror.lights=[[[-24,-2,3],[-24,-2,199],110,1.15]];
   box(mirror,[0,.8,103],[54,2.4,206],oak);
   function outline(w,h,r,y,z) {
     return [[1,1],[-1,1],[-1,-1],[1,-1]].flatMap(([sx,sz],k)=>
@@ -44,6 +46,7 @@ module.exports = function hall(scene, {item, box, cylinder, tri, part}) {
   box(mirror,[0,-1.2,202.5],[48,.65,.65],m.led);
 
   const bench=item('Пейка с ламели и закачалки',room,[benchX,342,0],[103,40,206]);
+  bench.lights=[[[-50,11,202],[50,11,202],181,-1.65]];
   box(bench,[0,18.7,126],[103,2.4,158],dark);
   for(let i=0;i<19;i++)box(bench,[-48.6+i*5.4,17.1,127],[4.7,2.8,156],wood);
   for(const x of [-50.5,50.5])box(bench,[x,0,24],[2,40,48],oak);

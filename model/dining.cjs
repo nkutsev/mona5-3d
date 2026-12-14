@@ -1,8 +1,7 @@
 'use strict';
 
-module.exports = function dining(scene, {item, cylinder, tri}, room) {
+module.exports = function dining(scene, {item, cylinder, tri}, room, centre) {
   const m = scene.mats;
-  const centre = [380, 572];
   const table = item('Трапезна маса за четирима', room, [...centre,0], [86,86,76]);
   const roundRing = ([x,y,z], rx, ry, count) => Array.from({length:count}, (_,i) => {
     const angle = 2*Math.PI*i/count;
