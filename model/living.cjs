@@ -1,6 +1,8 @@
 'use strict';
 
-module.exports = function living(scene,{item,box,cylinder,tri,part},place) {
+module.exports = function living(scene,kit,place) {
+  const {item,box,bevel,cylinder,tri,part,tube,rounded}=kit;
+  const {pillow}=require('./textiles.cjs')(kit);
   const m=scene.mats, room='Дневна и кабинет', oak=m.livingOak;
   const fabric=m.bedroomFabric, dark=m.charcoalEdge;
   function quad(o,a,b,c,d,finish) {
@@ -22,8 +24,9 @@ module.exports = function living(scene,{item,box,cylinder,tri,part},place) {
   function upholstery(o,centre,[w,d,h],finish,tilt=0) {
     const [x,y,z]=centre, c=Math.cos(tilt), s=Math.sin(tilt);
     const bevel=Math.min(w,d,h)*.23;
-    const rings=[[-h/2,bevel],[-h/2+bevel*.45,bevel*.3],[-h/2+bevel,0],
-      [h/2-bevel,0],[h/2-bevel*.45,bevel*.3],[h/2,bevel]];
+    const rings=[[-h/2,bevel*1.7],[-h/2,bevel],[-h/2+bevel*.32,bevel*.3],[-h/2+bevel,0],
+      [h/2-bevel,0],[h/2-bevel*.32,bevel*.3],[h/2,bevel],[h/2,bevel*1.7]];
+    if(h===15)tube(o,rounded(w,d,bevel).map(([a,b])=>[x+a,y+b,z+h/2-bevel]),.23,m.livingDrape,-1,6,true);
     loft(o,rings.map(([height,inset])=>[[1,1],[-1,1],[-1,-1],[1,-1]].flatMap(([sx,sy],corner)=>
       Array.from({length:7},(_,i)=>{
         const a=(corner+i/6)*Math.PI/2, r=bevel-inset*.5;
@@ -53,9 +56,9 @@ module.exports = function living(scene,{item,box,cylinder,tri,part},place) {
   upholstery(sofa,[114,47,48],[21,64,43],fabric);
   upholstery(sofa,[0,73,58],[225,19,47],fabric,.09);
   for(const [x,w] of [[-66,86],[19,73],[83,74]])upholstery(sofa,[x,61,64],[w,20,44],fabric,.14);
-  for(const [x,y,w,h,finish] of [[-92,48,33,32,m.linen],[-65,45,32,30,m.livingDrape],
-    [68,47,32,33,m.linen],[92,52,27,29,m.livingDrape]]) {
-    upholstery(sofa,[x,y,59],[w,14,h],finish,.25);
+  for(const [x,y,w,h,finish] of [[-92,46,33,32,m.linen],[-67,39,32,30,m.cushion],
+    [61,41,34,33,m.linen],[88,46,29,30,m.livingDrape]]) {
+    pillow(sofa,[x,y,61],[w,h,15],finish,1.23,.16*Math.sign(x));
   }
   const nx=15,ny=10;
   const lo=[],hi=[];
@@ -97,7 +100,7 @@ module.exports = function living(scene,{item,box,cylinder,tri,part},place) {
   for(const x of [-102,-34,34,102]) {
     const g=part(console,{type:'slide',vec:[0,32,0],kind:'Чекмедже на ТВ шкафа',
       id:'TV1',w:67.1,h:32.5,c:[x,16.7,18.85],n:[0,1,0]});
-    box(console,[x,16.35,18.85],[67.1,2.2,32.5],m.kitchenUpper,g);
+    bevel(console,[x,16.35,18.85],[67.1,2.2,32.5],m.kitchenUpper,g);
     box(console,[x,.2,4.5],[62,29.5,1.5],m.greige,g);
     box(console,[x,-13.8,14.2],[62,1.5,19],m.greige,g);
     for(const dx of [-30,30])box(console,[x+dx,.2,14.2],[1.4,28,19],m.greige,g);
@@ -108,10 +111,11 @@ module.exports = function living(scene,{item,box,cylinder,tri,part},place) {
   box(panel,[0,0,130],[341.8,.9,260],m.mediaWall);
   box(panel,[0,1.3,257.8],[341.8,2.9,4.4],m.white);
   box(panel,[0,1,2.6],[341.8,2,5.2],m.kitchenGreige);
-  place('TV','Телевизор',room,[668,376.6,95],180,[.92,1,.92]);
+  const tv=place('TV','Телевизор',room,[668,376.6,95],180,[.92,1,.92]);
+  tv.reflector={y:-1,side:-1};
 
   const soundbar=item('Саундбар под телевизора',room,[668,378.1,90.8],[79,7,5]);
-  box(soundbar,[0,0,2.5],[79,6.6,5],m.black);
+  bevel(soundbar,[0,0,2.5],[79,6.6,5],m.black,-1,.45);
   box(soundbar,[0,3.37,2.5],[77,.24,3.8],dark);
 
   const ac=item('Климатик над ТВ къта',room,[796,382,218],[80,18,26]);
@@ -130,13 +134,14 @@ module.exports = function living(scene,{item,box,cylinder,tri,part},place) {
       [x*12-y*3+.45,y*10+x*3,z+2.6],m.walnutTop);
   }
   const lamp=item('Подова лампа с текстилен абажур',room,[923,500,0],[29,29,151]);
+  lamp.lights=[[[0,0,124],[0,0,144],145,1.42]];
   cylinder(lamp,[0,0,1.3],12,12,2.6,m.gold);
   cylinder(lamp,[0,0,65],.75,.75,129,m.gold,-1,24);
   turned(lamp,[[125,14.5],[150,11.85],[150.2,11.55],[125.2,14.18]],m.linen);
   cylinder(lamp,[0,0,126.6],11.5,11.5,.5,m.led);
 
   // Keep the curtain folds to the window side of the open balcony door.
-  const curtains=item('Завеси и воал · дневна',room,[946.7,509.5,0],[6,225,259]);
+  const curtains=item('Завеси и воал · дневна',room,[943,509.5,0],[6,225,259]);
   curtains.isFixed=true;
   box(curtains,[0,0,258],[5.8,225,1.6],m.linen);
   function folds(from,to,width,period,depth,x,finish) {
@@ -156,12 +161,17 @@ module.exports = function living(scene,{item,box,cylinder,tri,part},place) {
   const plant=item('Зелено растение в плетена кашпа',room,[558,581,0],[37,37,68]);
   turned(plant,[[0,10],[1.2,11.2],[19,13.4],[20.2,13.6],[20.9,12.7]],m.lightwood,40);
   for(let z=2;z<19;z+=1.7)cylinder(plant,[0,0,z],11.3+z*.11,11.3+z*.11,.31,m.walnutTop,-1,40);
-  for(let i=0;i<11;i++) {
+  for(let i=0;i<16;i++) {
     const a=i*2.4,x=Math.cos(a),y=Math.sin(a),h=39+(i%4)*7,len=12+i%3*2.6;
-    tri(plant,[0,0,19],[x*3,y*3,h-7],[x*3+1,y*3,h-7],m.olive);
-    const root=[x*3,y*3,h-7],mid=[x*(len*.62),y*(len*.62),h+3],tip=[x*len,y*len,h];
-    const left=[mid[0]-y*3.8,mid[1]+x*3.8,h],right=[mid[0]+y*3.5,mid[1]-x*3.5,h];
-    quad(plant,root,left,tip,mid,m.plant);
-    quad(plant,root,mid,tip,right,m.darkgreen);
+    const root=[x*3,y*3,h-7];
+    tube(plant,[[0,0,19],[x*1.6,y*1.6,h*.7],root],.19,m.olive,-1,6);
+    const leaf=Array.from({length:10},(_,k)=>{
+      const t=k/9,w=.04+Math.pow(Math.sin(Math.PI*t),.75)*3.9;
+      const r=3+t*(len-3),z=h-7+7*t+6*Math.sin(t*2.85);
+      return [-1,0,1].map(j=>[x*r-y*j*w,y*r+x*j*w,z-Math.abs(j)*.35*w]);
+    });
+    for(let j=1;j<leaf.length;j++)for(let k=0;k<2;k++)
+      quad(plant,leaf[j-1][k],leaf[j][k],leaf[j][k+1],leaf[j-1][k+1],(i+k)%3?m.plant:m.darkgreen);
+    tube(plant,leaf.map(row=>row[1]),.058,m.olive,-1,4);
   }
 };

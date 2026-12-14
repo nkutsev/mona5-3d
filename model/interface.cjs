@@ -1,4 +1,5 @@
 const icons = {
+  view: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   plan: '<path d="M3 3h18v18H3zM3 11h8V3m0 8v10m0-7h10"/>',
   orbit: '<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/>',
   walk: '<circle cx="14.5" cy="4" r="1.8"/><path d="m6 12 4-2 2-4 3 5 4 2M12 9l-2 6 4 3 1 4M10 15l-4 6"/>',
@@ -61,6 +62,33 @@ const css = `
 @media(min-width:701px) and (max-height:670px){.project-head{padding-top:12px;padding-bottom:12px}.scene-controls,#catalog,#props{padding-top:10px;padding-bottom:10px}}
 @media(max-width:700px){:root{--view:54vh;--view:54dvh}#gl{width:100%;height:var(--view)}#side{top:var(--view);left:0;width:100%;border:0;border-top:1px solid #b9bdb0}.project-head{padding:8px 16px;gap:10px}.mark{width:31px;height:31px;border-radius:7px}.mark .ui-icon{width:20px;height:20px}.project-head h1{font-size:1.2rem;margin:0}.project-head>div:last-child{display:flex;align-items:baseline;gap:11px;flex-direction:row-reverse}.project-name{font-size:.625rem;letter-spacing:.11em}.viewer-top,.viewer-bottom{left:10px;right:10px}.viewer-top{top:max(9px,env(safe-area-inset-top))}.viewer-bottom{bottom:calc(100% - var(--view) + 8px)}#modes button{font-size:.8125rem;min-height:34px;padding:6px 10px}.camera-tools button{width:29px;height:29px;min-height:29px}#help{font-size:.6875rem;max-width:62%}#toast{left:50%;top:57px;max-width:90vw}.scene-controls,#catalog,#props,#variants{padding:10px 15px}.scene-grid{margin-top:6px}.scene-grid>button{min-height:36px}.section-title{font-size:.9375rem}.advanced>summary{margin-top:5px}.scene-controls:has(+ #variants + #props[style*="display: block"]){display:none}#foot{padding:5px 12px max(5px,env(safe-area-inset-bottom))}#foot button{flex:1;min-height:31px}#gl-error{inset:0 0 auto;height:var(--view)}#walk-pad{bottom:calc(100% - var(--view) + 10px);left:12px}body[data-mode=walk] #walk-pad{display:grid}body[data-mode=walk] #help{display:none}body[data-mode=walk] .viewer-bottom{justify-content:flex-end}}
 @media(max-width:380px){.viewer-bottom #help{display:none}.viewer-bottom{justify-content:flex-end}.scene-grid>button{font-size:.75rem}#modes button{padding:6px 8px}}
+body[data-mode=view] .side-scroll,body[data-mode=view] #foot{display:none}
+#outlook{overflow-y:auto;min-height:0;scrollbar-width:thin;padding-bottom:15px}
+#outlook>div{padding:12px 20px;border-bottom:1px solid var(--line)}
+#outlook>div:last-child{border:0}
+#outlook p,.scale-ends{font-size:.8125rem;color:var(--muted);margin:7px 0 0;line-height:1.45}
+#outlook .places{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:12px}
+.places button{grid-column:span 2;font-size:.81rem;padding:4px 3px;min-height:32px}
+.places [data-place="fridge"]{grid-column:1/-1}
+#sitePin{position:fixed;z-index:2;pointer-events:none;transform:translate(-50%,calc(-100% - 9px));border-radius:5px;font-size:.81rem;font-weight:650;padding:4px 8px;background:var(--green);box-shadow:0 2px 6px #242b244d;color:white}
+#sitePin:after{content:'';position:absolute;left:calc(50% - 5px);top:100%;border:5px solid transparent;border-top:8px solid var(--green)}
+.places button[aria-pressed=true]{color:white;background:var(--green);border-color:var(--green)}
+#outlook label,.scale-ends{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+#outlook label{font-size:.9375rem;font-weight:600}
+#outlook #roomLights{margin-bottom:14px}
+#outlook output{color:var(--green);font:600 1.15rem var(--mono)}
+#outlook input{display:block;width:100%;margin:12px 0 0;height:20px;accent-color:var(--green);cursor:pointer;padding:0}
+#outlook .scale-ends{margin-top:0;font: .75rem var(--mono)}
+#outlook .sun-stats{display:flex;gap:8px;align-items:center;font-variant-numeric:tabular-nums;margin-top:12px}
+.sun-stats svg{color:#b06b26}
+#outlook .site-plan{display:block;margin:12px 0 9px;width:100%;border-radius:8px;border:1px solid var(--line);background:#e5eadc}
+#outlook .site-plan text{font-size:11px;fill:#3f4a40;font-weight:600}
+#outlook .site-plan .road-name{font-size:10px;font-weight:400;letter-spacing:.3px}
+#outlook .bearings{display:flex;justify-content:space-between;align-items:baseline;color:var(--green);font-weight:600;font-variant-numeric:tabular-nums}
+#outlook #sunRelation{margin:3px 0 0 26px;color:#885215}
+#outlook #restoreView{margin-top:14px;width:100%;font-size:.8125rem}
+@media(max-width:850px){#modes .ui-icon{display:none}#modes button{padding-inline:7px}}
+@media(max-width:700px){#outlook>div{padding:10px 15px}#outlook .places{margin-top:7px}#outlook .site-plan{max-width:340px;margin:12px auto}#outlook input{margin-top:6px}#outlook .sun-stats{margin-top:5px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 `;
 
@@ -73,13 +101,73 @@ const prefix = `<!doctype html>
 <html lang="bg"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#34483b"><title>Апартамент Д15 · МОНА 5</title>
 <style>${css}</style></head><body>
 <canvas id="gl" tabindex="0" aria-label="Интерактивен триизмерен модел на апартамент Д15"></canvas>
+<span id="sitePin" hidden>Д15</span>
 <div class="viewer-top"><nav id="modes" class="glassbar" aria-label="Режим на камерата">
-<button id="mOrbit" class="on" aria-pressed="true">${icon('orbit')}Общ изглед</button><button id="mWalk" aria-pressed="false">${icon('walk')}Разходка</button></nav>
+<button id="mOrbit" class="on" aria-pressed="true">${icon('orbit')}Общ изглед</button><button id="mWalk" aria-pressed="false">${icon('walk')}Разходка</button><button id="mView" aria-pressed="false">${icon('view')}Гледка</button></nav>
 <div class="help-panel"><button id="helpButton" title="Управление" aria-label="Управление" aria-expanded="false" aria-controls="helpContent">${icon('question')}</button><div class="help-content" id="helpContent" hidden><strong>Управление</strong>
 <p>В общ изглед W и S местят камерата напред и назад, а A и D — наляво и надясно. Влачи, за да завъртиш. Приближи с колелцето или с бутоните + и −.</p><p>Избери мебел, после я премести с влачене или със стрелките. Натисни вратичка или чекмедже, за да ги отвориш.</p><p>При разходка се движи с W, A, S, D, стрелките или екранните бутони. Влачи, за да се огледаш.</p></div></div></div>
 <div class="viewer-bottom"><div id="help"></div><div class="camera-tools glassbar" aria-label="Мащаб и кадриране"><button id="bFar" title="Отдалечи" aria-label="Отдалечи">${icon('minus')}</button><button id="bNear" title="Приближи" aria-label="Приближи">${icon('plus')}</button><button id="bFit" class="split" title="Покажи целия апартамент" aria-label="Покажи целия апартамент">${icon('fit')}</button></div></div>
 <div id="walk-pad" aria-label="Движение при разходка">${[['w','up','Напред'],['a','left','Наляво'],['s','down','Назад'],['d','right','Надясно']].map(([key,dir,word])=>`<button type="button" data-key="${key}" aria-label="${word}">${icon(dir)}</button>`).join('')}</div>
 <aside id="side" aria-label="Инструменти на редактора"><header class="project-head"><div class="mark" aria-hidden="true">${icon('plan')}</div><div><div class="project-name">МОНА 5</div><h1>Апартамент Д15</h1></div></header>
+<section id="outlook" aria-label="Гледка от Д15" hidden>
+  <div>
+    <h2 class="section-title">Гледка от Д15</h2>
+    <p>Етаж 5 · кота +12,50 м <span id="eyeHeight"></span></p>
+    <div class="places" role="group" aria-label="Позиция на камерата">
+      <button data-place="loggia">Лоджия</button><button data-place="living">Дневна</button><button data-place="bedroom">Спалня</button>
+      <button data-place="sofa">Диван</button><button data-place="facade">Фасада</button><button data-place="aerial">Отгоре</button>
+      <button data-place="salon">Хол</button><button data-place="kitchen">Кухня</button><button data-place="bed">Легло</button>
+      <button data-place="desk">Бюро</button><button data-place="bath">Баня</button><button data-place="hall">Антре</button>
+      <button data-place="fridge" id="fridgeView" hidden>Хладилник отблизо</button>
+    </div>
+  </div>
+  <div>
+    <label for="roomLights">Вътрешно осветление <output id="lightsReadout" for="roomLights">75%</output></label>
+    <input id="roomLights" type="range" min="0" max="100" step="5" value="75">
+    <label for="viewTime">20 юни · София <output id="timeReadout" for="viewTime">11:00</output></label>
+    <input id="viewTime" type="range" min="360" max="1260" step="10" value="660">
+    <div class="scale-ends"><span>06:00</span><span>21:00</span></div>
+    <p class="sun-stats"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.3"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg><span id="sunReadout"></span></p>
+    <p id="sunRelation"></p>
+  </div>
+  <div>
+    <label for="viewDistance">Между фасадите <output id="distanceReadout" for="viewDistance">≈ 32 м</output></label>
+    <input id="viewDistance" type="range" min="27" max="42" step="1" value="32">
+    <div class="scale-ends"><span>27 м</span><span>42 м</span></div>
+    <svg class="site-plan" viewBox="0 0 280 195" role="img" aria-label="Д15 и МОНА 6 със север нагоре. Зеленото показва погледа, а оранжевата стрелка показва откъде идва слънчевата светлина.">
+      <defs><radialGradient id="cone" gradientUnits="userSpaceOnUse" r="84"><stop stop-color="#207566" stop-opacity=".65"/><stop offset="1" stop-color="#207566" stop-opacity=".12"/></radialGradient></defs>
+      <g id="mapBlocks">
+        <path d="M153 -90h19v230h-19zM-100 139h460v18h-460z" fill="#fcfcf8"/>
+        <path d="M162 -90v225" stroke="#c6d3b9" stroke-width="3"/>
+        <path d="M157 -90v225M167 -90v225" stroke="#c8c9c4" stroke-dasharray="4 4"/>
+        <path d="M-2 78h24v30h100V78h23v55H-2z" fill="#c5c6bd" stroke="#aaafa6"/>
+        <path d="M132 108h13v10h-13z" fill="#22695c"/>
+        <text x="67" y="124" text-anchor="middle">МОНА 5</text>
+        <g id="otherWing">
+          <path d="M0 133V2l53 -26 9 18-41 21v97h42v21z" fill="#d0d1cb" stroke="#aaafa6"/>
+          <text transform="translate(14 67) rotate(-90)" text-anchor="middle">МОНА 6</text>
+        </g>
+        <text class="road-name" x="73" y="151" text-anchor="middle">ул. Васил Стефанов</text>
+      </g>
+      <g transform="translate(22 163)">
+        <text text-anchor="middle" y="-18">С</text>
+        <path d="M0-14 5 1 0-1-5 1Z" fill="#b14e38"/>
+        <path d="M0 14 5-1 0 1-5-1Z" fill="#34483b"/>
+      </g>
+      <text x="130" y="99" text-anchor="end">Д15</text>
+      <path d="M132 97l8 13" stroke="#34483b"/>
+      <path id="viewCone" fill="url(#cone)"/>
+      <g id="sunMarker" stroke="#b65c19" stroke-width="1.8">
+        <path d="M12 0H54M18-4l-6 4 6 4" fill="none"/>
+        <circle cx="63" cy="0" r="6.5" fill="#ffbf52"/>
+      </g>
+      <circle id="viewPoint" r="3.6" fill="#22695c" stroke="white" stroke-width="1.5"/>
+    </svg>
+    <p class="bearings"><span id="facadeHeading"></span><span id="viewHeading"></span></p>
+    <p>При ясно небе. Разстоянието, околните височини и озеленяването са приблизителни.</p>
+    <button id="restoreView">Начален изглед · 11:00 ч. · 32 м</button>
+  </div>
+</section>
 <div class="side-scroll">
 <section class="scene-controls" aria-labelledby="scene-controls-title"><h2 class="section-title" id="scene-controls-title">Управление на модела</h2>
 <div class="scene-grid"><button id="bFold" aria-pressed="false">Отвори преградата</button><button id="mDoors">Отвори шкафовете</button><button id="mDims" class="on">${icon('ruler')}Отстояния</button></div>
@@ -225,7 +313,7 @@ function wireInterface() {
     if (typeof window.d15FitView==='function') window.d15FitView();
     else document.getElementById('mOrbit').click();
   });
-  const buttons = ['mOrbit','mWalk','mIds','mOver','mDims'];
+  const buttons = ['mOrbit','mWalk','mView','mIds','mOver','mDims'];
   function updateMode() {
     document.body.dataset.mode = mode;
     if (mode!=='walk') clearWalkKeys();

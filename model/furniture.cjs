@@ -64,7 +64,7 @@ function fit(source, name, room, anchor, rot0, scale = [1, 1, 1]) {
 
 module.exports = function furniture(scene, kit, reference) {
   const sources = new Map(reference.objects.map(object => [object.name, object]));
-  const {box, cylinder, item, tri} = kit;
+  const {box, bevel, cylinder, item, loft, rounded, tube} = kit;
   const m = scene.mats;
   const living = 'Дневна и кабинет';
   function place(sourceName, name, room, anchor, angle = 0, scale) {
@@ -114,17 +114,22 @@ module.exports = function furniture(scene, kit, reference) {
       const direction = [Math.cos(a), Math.sin(a)];
       const spoke = (length, side, z) => [direction[0] * length - direction[1] * side,
         direction[1] * length + direction[0] * side, z];
-      const nearA = spoke(0, -2.2, 9), nearB = spoke(0, 2.2, 9);
-      const farA = spoke(22, -1.6, 5), farB = spoke(22, 1.6, 5);
-      tri(chair, nearA, farA, farB, m.black); tri(chair, nearA, farB, nearB, m.black);
-      cylinder(chair, [direction[0] * 22, direction[1] * 22, 3.5], 3.2, 3.2, 7, m.black, -1, 12);
+      tube(chair,[spoke(0,0,10),spoke(12,0,9),spoke(22,0,6)],1.27,m.black);
+      for(const side of [-1.25,1.25]){
+        tube(chair,[spoke(22,side-.85,3.1),spoke(22,side+.85,3.1)],3.1,m.black,-1,16);
+      }
     }
-    cylinder(chair, [0, 0, 48], 23, 22, 8, upholstery, -1, 28);
-    box(chair, [0, -20, 69], [6, 4, 42], m.black);
-    box(chair, [0, -22.5, 76], [40, 7, 39], upholstery);
+    cylinder(chair,[0,0,43],14,13,3.4,m.black);
+    loft(chair,[[44,40,37],[45,45,43],[49,46,44],[51,44,42],[52,39,36]]
+      .map(([z,w,d])=>rounded(w,d,11).map(([x,y])=>[x,y,z])),upholstery);
+    tube(chair,[[0,-10,43],[0,-21,46],[0,-23,54],[0,-23,68]],1.75,m.black);
+    const curve=(x,z)=>-22.8+.014*x*x+2.6*Math.exp(-(((z-65)/9)**2));
+    loft(chair,[[56,34,2],[57,39,3],[59,40,3.5],[84,40,3.5],[94,39,2.7],[96,35,1]]
+      .map(([z,w,d])=>rounded(w,2*d,d*.92).map(([x,y])=>[x,y+curve(x,z),z])),upholstery);
+    tube(chair,Array.from({length:19},(_,i)=>[i*2-18,curve(i*2-18,57)-2.4,57]),.22,m.black);
     for (const x of [-24, 24]) {
-      box(chair, [x, 0, 52.5], [2.5, 3, 21], m.black);
-      box(chair, [x, 0, 64], [4, 21, 3], m.black);
+      tube(chair,[[x*.6,0,43],[x*.86,0,43],[x,0,47],[x,0,64]],1.3,m.black);
+      bevel(chair,[x,0,64],[4,21,3],m.black,-1,.76);
     }
   }
   officeChair('Работен стол', living, [861, 623, 0], m.livingDrape);

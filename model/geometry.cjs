@@ -23,6 +23,55 @@ function geometry(scene) {
     }
     boxes.get(object)?.push({centre, size});
   }
+  // Keep the cabinet's nominal size and the same hinge, cut a small real
+  // chamfer into each edge to catch a highlight when seen at a grazing angle.
+  function bevel(o,centre,size,finish,g=-1,radius=.19){
+    const r=Math.min(radius,...size.map(x=>.35*x));
+    const point=(signs,axis)=>centre.map((v,k)=>v+signs[k]*(size[k]*.5-(axis===k?0:r)));
+    function face(points,reverse){
+      if(reverse)points.reverse();
+      for(let j=2;j<points.length;j++)tri(o,points[0],points[j-1],points[j],finish,g);
+    }
+    for(let i=0;i<3;i++){
+      const j=(i+1)%3,k=(i+2)%3;
+      function signs(a,b,c){const s=[];s[i]=a;s[j]=b;s[k]=c;return s;}
+      for(const a of [-1,1]){
+        face([[1,1],[-1,1],[-1,-1],[1,-1]].map(([b,c])=>point(signs(a,b,c),i)),a<0);
+        for(const b of [-1,1]){
+          const p=signs(a,b,-1),q=signs(a,b,1);
+          face([point(p,i),point(p,j),point(q,j),point(q,i)],a*b<0);
+        }
+      }
+    }
+    for(const a of [-1,1])for(const b of [-1,1])for(const c of [-1,1])
+      face([0,1,2].map(axis=>point([a,b,c],axis)),a*b*c<0);
+    boxes.get(o)?.push({centre,size});
+  }
+  function tube(o,path,radius,finish,g=-1,segments=8,closed=false){
+    const cross=([x,y,z],[u,v,w])=>[y*w-z*v,z*u-x*w,x*v-y*u];
+    const unit=v=>v.map(t=>t/Math.hypot(...v));
+    const at=i=>path[closed?(i+path.length)%path.length:Math.max(0,Math.min(path.length-1,i))];
+    let up;
+    const rings=path.map((p,j)=>{
+      const tangent=unit(at(j+1).map((v,k)=>v-at(j-1)[k]));
+      if(!up)up=Math.abs(tangent[2])>.94?[0,1,0]:[0,0,1];
+      const side=unit(cross(up,tangent));
+      up=cross(tangent,side);
+      return Array.from({length:segments},(_,i)=>{
+        const a=i*2*Math.PI/segments;
+        return p.map((v,k)=>v+radius*(side[k]*Math.cos(a)+up[k]*Math.sin(a)));
+      });
+    });
+    if(closed)rings.push(rings[0]);
+    for(let i=1;i<rings.length;i++)for(let j=0;j<segments;j++){
+      const a=rings[i-1],b=rings[i],k=(j+1)%segments;
+      tri(o,a[j],a[k],b[k],finish,g);tri(o,a[j],b[k],b[j],finish,g);
+    }
+    if(!closed)for(let j=2;j<segments;j++){
+      const a=rings[0],b=rings[rings.length-1];
+      tri(o,a[0],a[j],a[j-1],finish,g);tri(o,b[0],b[j-1],b[j],finish,g);
+    }
+  }
   function cylinder(object, centre, rx, ry, height, material, part = -1, segments = 32) {
     const [x,y,z] = centre, bottom = z - height/2, top = z + height/2;
     for (let i = 0; i < segments; i++) {
@@ -73,6 +122,6 @@ function geometry(scene) {
       o.grid={nx,ny,lo,hi};
     }
   }
-  return {item,box,tri,cylinder,part,rounded,loft,complete};
+  return {item,box,bevel,tube,tri,cylinder,part,rounded,loft,complete};
 }
 module.exports = geometry;
